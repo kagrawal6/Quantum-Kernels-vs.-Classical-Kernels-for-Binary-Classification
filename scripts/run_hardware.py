@@ -156,21 +156,24 @@ def plot_kernels(kernels, label, hw, out_dir):
     fig.patch.set_facecolor("#fcfcfb")
     ax.set_facecolor("#fcfcfb")
     ax.plot([0, 1], [0, 1], color="#8a8984", lw=1, ls="--", label="perfect agreement")
-    for name, lab, color, mk in [(shot, f"simulated shot noise only ({hw['shots']} shots)", "#2a78d6", "o"),
-                                 (label, "measured on " + label.replace("measured_", ""), "#eb6834", "s")]:
+    where = label.replace("measured_", "")
+    where = f"Rigetti {hw['device']} (real device)" if where == "braket" else f"measured on {where}"
+    for name, lab, color, mk in [(shot, f"simulator, shot noise only ({hw['shots']} shots)", "#2a78d6", "o"),
+                                 (label, where, "#eb6834", "s")]:
         mae = np.abs(entries(name) - exact).mean()
         ax.scatter(exact, entries(name), s=26, color=color, marker=mk, edgecolors="#fcfcfb",
-                   linewidths=0.6, label=f"{lab}: mean error {mae:.3f}", zorder=3)
+                   linewidths=0.6, label=f"{lab}\nmean error {mae:.3f}", zorder=3)
     ax.set(xlim=(0, 1), ylim=(0, 1), xlabel="exact kernel value (statevector simulation)",
            ylabel="estimated kernel value")
-    ax.set_title("Each dot = one kernel entry (one circuit)", loc="left", fontsize=11, fontweight="bold")
+    ax.set_title("Measured vs Exact Kernel Values", loc="left", fontsize=11, fontweight="bold")
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     ax.grid(color="#e4e3de", lw=0.8)
-    ax.legend(loc="upper left", fontsize=8.5, frameon=False)
-    fig.text(0.01, -0.02, f"{hw['dataset']}, {hw['n_features']} qubits, {hw['n_train']} train + "
+    ax.legend(loc="lower right", fontsize=8.5, frameon=False, labelspacing=0.9)
+    ds = hw["dataset"].replace("_", " ").title()
+    fig.text(0.01, -0.02, f"{ds}, {hw['n_features']} qubits, {hw['n_train']} train + "
              f"{hw['n_test']} test points, {hw['feature_map'].upper()} map, bandwidth {hw['bandwidth']}. "
-             "Spread beyond the blue dots = hardware noise.", fontsize=8, color="#52514e")
+             "\nEach dot = one kernel entry (one circuit). Spread beyond the blue dots = hardware noise.", fontsize=8, color="#52514e")
     fig.savefig(out_dir / "kernel_vs_exact.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 

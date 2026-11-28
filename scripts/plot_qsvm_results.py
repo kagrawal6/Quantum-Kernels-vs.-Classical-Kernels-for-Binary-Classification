@@ -90,12 +90,12 @@ def fig_bandwidth():
     a.annotate("default 0.05", (0.05, 0.985), xytext=(4, 0), textcoords="offset points",
                fontsize=8.5, color=INK2, va="top")
     a.set(xscale="log", xlabel="bandwidth λ (inputs scaled by λ before encoding)",
-          ylabel="test F1", ylim=(0.4, 1.0), title="QSVM F1 vs bandwidth")
+          ylabel="test F1", ylim=(0.4, 1.0), title="Test F1 vs Bandwidth")
     a.legend(loc="lower left")
     b.set(xscale="log", xlabel="bandwidth λ", ylabel="off-diagonal kernel value",
-          ylim=(0, 1.05), title="Kernel values between different points")
+          ylim=(0, 1.05), title="Off-Diagonal Kernel Values")
     b.legend(loc="upper right")
-    title(fig, "Large bandwidth concentrates the quantum kernel and destroys accuracy")
+    title(fig, "QSVM Bandwidth Sweep")
     fig.text(0.01, -0.11, "Right: line = mean, band = ± spread (std) of kernel values between different "
              "training points. Near 0 = points look unrelated (concentrated); near 1 = points look alike, "
              "so their small differences need many shots to resolve.", fontsize=8.5, color=INK2, wrap=True)
@@ -109,7 +109,7 @@ def fig_qubits():
     for ds in DATASETS:
         plot_mean_std(a, d[d.dataset == ds], "n_features", ds, label=NAME[ds])
     a.set(xlabel="qubits (= PCA features)", ylabel="test F1", ylim=(0.6, 1.0),
-          xticks=[2, 4, 6, 8], title="QSVM F1 vs qubits")
+          xticks=[2, 4, 6, 8], title="QSVM F1 vs Qubits")
     a.legend(loc="lower right")
     save(fig, "qsvm_qubits.png")
 
@@ -121,14 +121,14 @@ def fig_shots():
     for ds in DATASETS:
         dd = d[d.dataset == ds]
         exact = dd[dd.shots.isna()].f1.mean()
-        plot_mean_std(a, dd[dd.shots.notna()], "shots", ds, label=f"{NAME[ds]} (shots)")
-        a.axhline(exact, color=COLOR[ds], ls="--", lw=1.2, label=f"{NAME[ds]} exact: {exact:.3f}")
+        plot_mean_std(a, dd[dd.shots.notna()], "shots", ds, label=f"{NAME[ds]}, finite shots")
+        a.axhline(exact, color=COLOR[ds], ls="--", lw=1.2, label=f"{NAME[ds]}, infinite shots: {exact:.3f}")
     ticks = [256, 1024, 4096, 16384, 65536, 262144]
     a.set(xscale="log", xticks=ticks, xticklabels=["256", "1k", "4k", "16k", "65k", "262k"],
           xlabel="shots per kernel entry", ylabel="test F1", ylim=(0.6, 1.0),
-          title="QSVM F1 approaches the exact result only near 10⁵ shots")
+          title="QSVM F1 vs Shots per Kernel Entry")
     a.legend(loc="lower right", fontsize=8.5)
-    fig.text(0.01, -0.04, "Dashed = exact simulation (infinite shots). Shot noise only; no hardware noise simulated.",
+    fig.text(0.01, -0.04, "Dashed = infinite shots (statevector simulation). Shot noise only; no hardware noise simulated.",
              fontsize=8.5, color=INK2)
     save(fig, "qsvm_shots.png")
 
@@ -141,7 +141,7 @@ def fig_train_size():
         plot_mean_std(a, d[d.dataset == ds], "n_train", ds, label=NAME[ds])
     a.set(xscale="log", xticks=[25, 100, 400, 1600, 13354],
           xticklabels=["25", "100", "400", "1600", "13k"], xlabel="training points (log; last = all data)",
-          ylabel="test F1", ylim=(0.6, 1.0), title="QSVM F1 vs training size")
+          ylabel="test F1", ylim=(0.6, 1.0), title="QSVM F1 vs Training Size")
     a.legend(loc="lower right")
     save(fig, "qsvm_train_size.png")
 
@@ -172,7 +172,7 @@ def fig_design():
                    capsize=3, elinewidth=1, markeredgecolor=SURFACE, markeredgewidth=1.5, label=NAME[ds])
     a.set_yticks(y, [f"{c}\n{int(n)} CX gates" for (c, _), n in zip(configs, cx)])
     a.set(xlabel="test F1 (4 qubits, 100 training points, bandwidth 0.05)", xlim=(0.78, 0.97),
-          title="Entanglement does not help: the classically easy Z map matches ZZ")
+          title="QSVM Circuit Design Comparison")
     a.grid(axis="y", visible=False)
     a.legend(loc="lower left", ncols=2, bbox_to_anchor=(0, -0.32))
     save(fig, "qsvm_circuit_design.png")
@@ -216,7 +216,7 @@ def fig_heatmaps():
             cb = fig.colorbar(im, ax=a, fraction=0.046, pad=0.03, ticks=[lo, hi])
             cb.ax.set_yticklabels([f"{lo:.2f}", f"{hi:.2f}"], fontsize=8)
             cb.outline.set_visible(False)
-    title(fig, "Training kernel at three bandwidths (100 points sorted by class, seed 0)")
+    title(fig, "Quantum Kernel Matrices at Three Bandwidths")
     fig.text(0.01, 0.02, "Color range differs per panel (its own 2nd–98th percentile, shown on each colorbar) so the "
              "class structure is visible at every bandwidth; compare absolute levels using the titles.\n"
              "λ = 1.0: all values near 0, every point looks unrelated (concentration). λ = 0.05: all values near 1, but "
@@ -255,7 +255,7 @@ def fig_cost():
                fontsize=8.5, color=INK2)
     a.set(xscale="log", yscale="log", xticks=list(n), xticklabels=[str(v) for v in n],
           xlabel="training points (+100 test points)", ylabel="cost of one run (USD, log)",
-          title="One full-size QSVM run, 1024 shots")
+          title="Full-Size Run (1,024 shots)")
     a.set_xlim(20, 1500)
 
     # (b) our planned hardware run (config): n_train x n_test, vary shots
@@ -283,10 +283,10 @@ def fig_cost():
            transform=b.transAxes, ha="right", fontsize=8.5, color=INK2)
     b.set(xscale="log", xticks=list(shots), xticklabels=[str(s) for s in shots], ylim=(0, 130),
           xlabel="shots per circuit", ylabel="cost of the run (USD)",
-          title=f"Our planned hardware run ({nt} train, {ne} test, {circ_hw} circuits)")
+          title=f"Our Hardware Run ({circ_hw} circuits)")
     b.set_xlim(80, 4500)
 
-    fig.suptitle("Real quantum hardware: what one QSVM run costs on AWS Braket",
+    fig.suptitle("Estimated QSVM Cost on AWS Braket",
                  x=0.01, ha="left", fontsize=12, fontweight="bold", y=1.03)
     fig.text(0.01, -0.06, "Cost = circuits × (\\$0.30 per task + shots × per-shot price); one circuit per kernel entry, "
              "circuits = n_train(n_train−1)/2 + n_test·n_train. Prices from configs/default.yaml "
@@ -336,7 +336,7 @@ def fig_boundaries():
         for a in row:
             a.set_xlabel("PCA feature 1  (qubit 1 angle)", fontsize=8.5)
         row[-1].legend(loc="center left", bbox_to_anchor=(1.03, 0.5), fontsize=9.5)
-    title(fig, "Decision boundaries with 2 qubits: larger bandwidth makes the QSVM boundary more irregular")
+    title(fig, "QSVM Decision Boundaries (2 Qubits)")
     fig.text(0.01, -0.01, "Each panel: 100 training points (seed 0), 2 PCA features scaled to [0, π]. "
              "Shading = class the SVM predicts; black line = decision boundary. ZZ map, reps 2; C tuned by 5-fold CV.\n"
              "One seed only, for illustration: compare boundary shapes, not the F1 values. With 2 qubits concentration "
@@ -370,11 +370,10 @@ def fig_timing():
               (ts, "n_train", "fit_time", "Training (fit) vs training size", "training points"),
               (ts, "n_train", "predict_time", "Inference (predict) vs training size", "training points")]
     fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.6), gridspec_kw={"hspace": 0.45, "wspace": 0.28})
-    present = [m for m in MODEL_STYLE if m in set(ts.model)]
+    # The neural net has no kernel; this figure is about where kernel methods spend time.
+    present = [m for m in MODEL_STYLE if m in set(ts.model) and m != "mlp"]
     for a, (d, by, col, ttl, xl) in zip(axes.ravel(), panels):
         for m in present:
-            if col == "kernel_time" and m == "mlp":
-                continue  # the neural net has no kernel
             label, color, mk, ls = MODEL_STYLE[m]
             g = d[d.model == m].groupby(by)[col].agg(["mean", "std"])
             a.errorbar(g.index, g["mean"], yerr=g["std"], color=color, marker=mk, ls=ls, capsize=3,
@@ -389,8 +388,8 @@ def fig_timing():
         else:
             a.set_xticks([2, 4, 6, 8])
         a.legend(loc="upper left", fontsize=8.5)
-    missing = [MODEL_STYLE[m][0] for m in MODEL_STYLE if m not in present]
-    title(fig, "Where the time goes: kernel computation is ~1000× slower than SVM training or inference")
+    missing = [MODEL_STYLE[m][0] for m in MODEL_STYLE if m not in present and m != "mlp"]
+    title(fig, "Computation Time by Model")
     note = ("All panels share one time scale. Mean over 5 seeds and both datasets, one laptop CPU (results/machine.txt). Simulator time is a classical "
             "computer imitating the circuit, NOT quantum-hardware time:\na real-device run needs one circuit per "
             "kernel entry (~15,000 for 100 training points) and takes hours with queueing; see qsvm_hardware_cost.png.")

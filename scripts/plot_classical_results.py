@@ -72,12 +72,12 @@ def fig_gamma():
         b.fill_between(m.index, m - sd, m + sd, color=COLOR[ds], alpha=0.12, lw=0)
         b.plot(m.index, m, color=COLOR[ds], marker=MARKER[ds], markeredgecolor=SURFACE, label=NAME[ds])
     a.set(xscale="log", xlabel="gamma (larger = each point only 'sees' close neighbours)",
-          ylabel="test F1", ylim=(0.4, 1.0), title="RBF SVM F1 vs gamma")
+          ylabel="test F1", ylim=(0.4, 1.0), title="Test F1 vs Gamma")
     a.legend(loc="lower left", fontsize=8.5)
     b.set(xscale="log", xlabel="gamma", ylabel="off-diagonal kernel value", ylim=(0, 1.05),
-          title="Kernel values between different points")
+          title="Off-Diagonal Kernel Values")
     b.legend(loc="upper right")
-    title(fig, "RBF gamma plays the same role as the QSVM bandwidth: too large concentrates the kernel")
+    title(fig, "RBF SVM Gamma Sweep")
     fig.text(0.01, -0.11, "Dashed = gamma 'scale' (sklearn default, 1 / (features × variance of the training data), "
              "about 0.6 for Breast Cancer and 0.5 for MNIST), which the other sweeps use. Right: line = mean, band = ± std of kernel values "
              "between different training points.", fontsize=8.5, color=INK2, wrap=True)
@@ -101,7 +101,7 @@ def fig_learning_curves():
               title=NAME[ds], ylim=(0.6, 1.02))
     axes[0].set_ylabel("F1")
     axes[1].legend(loc="lower right", fontsize=8.5)
-    title(fig, "Classical SVMs: the train-test gap closes as training data grows")
+    title(fig, "Classical SVM Learning Curves")
     fig.text(0.01, -0.06, "Dotted = F1 on the points the SVM was trained on; solid = F1 on the fixed test set. "
              "A big gap = over-fitting. 4 PCA features.", fontsize=8.5, color=INK2)
     save(fig, "classical_learning_curves.png")
@@ -125,7 +125,7 @@ def fig_baseline():
     a.set(xlabel="test F1 (4 features, 100 training points)", xlim=(0.78, 0.99))
     a.grid(axis="y", visible=False)
     a.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2)
-    title(fig, "At the default setting all four models are within one standard deviation")
+    title(fig, "Baseline Test F1 by Model")
     save(fig, "compare_baseline.png")
 
 
@@ -139,7 +139,7 @@ def fig_features():
         a.set(xlabel="features (= qubits for QSVM)", xticks=[2, 4, 6, 8], title=NAME[ds], ylim=(0.6, 1.0))
     axes[0].set_ylabel("test F1")
     axes[1].legend(loc="lower right")
-    title(fig, "F1 vs feature count: QSVM tracks the classical models, it does not pull ahead")
+    title(fig, "Test F1 vs Number of Features")
     save(fig, "compare_features.png")
 
 
@@ -159,7 +159,7 @@ def fig_train_size():
         a.set(xscale="log", xlabel="training points (log scale)", title=NAME[ds], ylim=(0.6, 1.0))
     axes[0].set_ylabel("test F1")
     axes[1].legend(loc="lower center")
-    title(fig, "F1 vs training size: on the simulator QSVM tracks the classical models all the way to the full dataset")
+    title(fig, "Test F1 vs Training Set Size")
     fig.text(0.01, -0.06, "Simulator only. On real hardware the QSVM kernel needs one circuit per pair of points: ~80,000 circuits "
              "at 400 points, ~90 million for all of MNIST (see qsvm_hardware_cost.png). 4 features.", fontsize=8.5, color=INK2)
     save(fig, "compare_train_size.png")
@@ -205,7 +205,7 @@ def fig_boundaries():
         for a in row:
             a.set_xlabel("PCA feature 1", fontsize=8.5)
         row[-1].legend(loc="center left", bbox_to_anchor=(1.03, 0.5), fontsize=9.5)
-    title(fig, "Decision boundaries with 2 features: at bandwidth 0.05 the QSVM boundary is almost a straight line, like the linear SVM")
+    title(fig, "Decision Boundaries by Model (2 Features)")
     fig.text(0.01, -0.01, "Each panel: 100 training points (seed 0), 2 PCA features scaled to [0, π]. "
              "Shading = class the SVM predicts; black line = decision boundary. C tuned by 5-fold CV.\n"
              "One seed only, for illustration: compare boundary shapes, not the F1 values.",

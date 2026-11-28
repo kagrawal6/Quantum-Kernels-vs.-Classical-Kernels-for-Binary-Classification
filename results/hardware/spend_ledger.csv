@@ -1,0 +1,13 @@
+timestamp,run_name,device,n_circuits,shots,est_cost_usd,note
+2026-11-28T20:17:14,smoke_test,Cepheus-1-108Q,1,200,0.3850,smoke test
+2026-11-28T20:20:06,smoke_test,Cepheus-1-108Q,1,200,0.3850,smoke test
+2026-11-28T20:33:08,smoke_test,Cepheus-1-108Q,1,200,0.3850,smoke test
+2026-11-28T20:34:19,smoke_test,Cepheus-1-108Q,1,200,0.3850,smoke test
+2026-11-28T20:35:10,Cepheus-1-108Q_breast_cancer_f2_n8_t6_s200_zz1l_bw0.25,Cepheus-1-108Q,10,200,3.8500,
+2026-11-28T20:35:21,Cepheus-1-108Q_breast_cancer_f2_n8_t6_s200_zz1l_bw0.25,Cepheus-1-108Q,10,200,3.8500,
+2026-11-28T20:35:28,Cepheus-1-108Q_breast_cancer_f2_n8_t6_s200_zz1l_bw0.25,Cepheus-1-108Q,10,200,3.8500,
+2026-11-28T20:36:02,Cepheus-1-108Q_breast_cancer_f2_n8_t6_s200_zz1l_bw0.25,Cepheus-1-108Q,10,200,3.8500,
+2026-11-28T20:36:09,Cepheus-1-108Q_breast_cancer_f2_n8_t6_s200_zz1l_bw0.25,Cepheus-1-108Q,10,200,3.8500,
+2026-11-28T20:36:16,Cepheus-1-108Q_breast_cancer_f2_n8_t6_s200_zz1l_bw0.25,Cepheus-1-108Q,10,200,3.8500,
+2026-11-28T20:36:53,Cepheus-1-108Q_breast_cancer_f2_n8_t6_s200_zz1l_bw0.25,Cepheus-1-108Q,10,200,3.8500,
+2026-11-28T20:37:00,Cepheus-1-108Q_breast_cancer_f2_n8_t6_s200_zz1l_bw0.25,Cepheus-1-108Q,6,200,2.3100,

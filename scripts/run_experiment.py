@@ -1,3 +1,5 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
 """Run one sweep for all models and seeds; one CSV row per run.
 
 Usage (from the repo root):
@@ -17,7 +19,9 @@ Useful options:
 
 Output: results/<sweep>.csv (appends). Runs already in the CSV are skipped,
 so an interrupted sweep can simply be restarted.
-Models whose kernel is still a TODO are skipped with a message.
+
+Summary: the main runner file. It takees one sweep (baseline, features, train_size, params or shots) and 
+runs every dataset x model x setting x 5 seeds and appends one row per run to a CSV
 """
 
 import argparse
@@ -28,13 +32,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.data import get_data  # noqa: E402
-from src.evaluation.runner import (  # noqa: E402
+from src.data import get_data
+from src.evaluation.runner import (
     append_row, existing_keys, row_key, run_one, write_machine_info)
-from src.evaluation.sweeps import ALL_MODELS, SWEEPS, load_config, make_jobs  # noqa: E402
+from src.evaluation.sweeps import ALL_MODELS, SWEEPS, load_config, make_jobs
 
 
 def main():
+    """Run every (dataset, model, setting, seed) of one sweep and append one CSV row per run"""
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sweep", required=True, choices=SWEEPS)
@@ -67,14 +72,11 @@ def main():
 
     write_machine_info(ROOT / "results" / "machine.txt")
     done = existing_keys(out)
-    todo_models = set()   # models whose kernel is not implemented yet
     over_budget = set()   # datasets where one QSVM run exceeded the time budget
     n_new = 0
 
     for job in jobs:
         ds, model = job["dataset"], job["model"]
-        if model in todo_models:
-            continue
         if model == "qsvm" and args.sweep == "train_size" and ds in over_budget:
             continue
         n_train = None if job["n_train"] == "full" else job["n_train"]
@@ -85,15 +87,10 @@ def main():
                      "n_train": len(data[2]), "n_test": len(data[3])}
             if row_key(probe) in done:
                 continue
-            try:
-                t0 = time.perf_counter()
-                row = run_one(ds, model, seed, job["n_features"], n_train, n_test,
-                              job["params"], C_grid, cv_folds, sweep=args.sweep,
-                              data=data, measure_memory=measure_memory)
-            except NotImplementedError as e:
-                print(f"  SKIP {model}: {e}")
-                todo_models.add(model)
-                break
+            t0 = time.perf_counter()
+            row = run_one(ds, model, seed, job["n_features"], n_train, n_test,
+                          job["params"], C_grid, cv_folds, sweep=args.sweep,
+                          data=data, measure_memory=measure_memory)
             append_row(out, row)
             done.add(row_key(probe))  # the default setting appears in several sub-sweeps; run it once
             n_new += 1
@@ -115,6 +112,7 @@ def main():
 
 
 def _rel(path):
+    """Path relative to the repo root, for shorter printing"""
     try:
         return path.relative_to(ROOT)
     except ValueError:
@@ -122,6 +120,7 @@ def _rel(path):
 
 
 def _short(params):
+    """Settings as 'key=value' text, skipping empty ones"""
     return " ".join(f"{k}={v}" for k, v in params.items() if v is not None)
 
 

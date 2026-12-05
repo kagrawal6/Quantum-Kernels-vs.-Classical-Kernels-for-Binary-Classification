@@ -1,3 +1,5 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
 """Figures for the classical SVMs, and classical vs QSVM (results/*.csv -> figures/).
 
 Usage:  python scripts/plot_classical_results.py
@@ -13,6 +15,8 @@ Every point = mean over 5 seeds; error bars / bands = std over seeds.
     compare_decision_boundaries.png   2-feature boundaries: linear, RBF, QSVM
 
 Style (colors, fonts, helpers) is shared with scripts/plot_qsvm_results.py.
+
+Summary: Classical results and side-by-side (RBY gamma, learning curves, baseline, features, training size, decision boundaries)
 """
 
 import sys
@@ -20,11 +24,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import matplotlib  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib
+import numpy as np
+import pandas as pd
 
-from plot_qsvm_results import (  # noqa: E402  (also applies the shared rcParams)
+from plot_qsvm_results import (  # also applies the shared plot style
     CLASSES, COLOR, DATASETS, DEFAULT, GRID, INK, INK2, MARKER, MODEL_STYLE, NAME, RES,
     SURFACE, plot_mean_std, plt, save, title)
 
@@ -32,12 +36,13 @@ MODELS = ["linear", "rbf", "mlp", "qsvm"]
 
 
 def load(name, models=MODELS):
+    """Rows of one results CSV, only for the given models"""
     d = pd.read_csv(RES / f"{name}.csv")
     return d[d.model.isin(models)]
 
 
 def qsvm_default(d):
-    """QSVM rows at the default circuit (the params sweep also has other circuits)."""
+    """QSVM rows at the default circuit (the params sweep also has other circuits)"""
     m = d.model == "qsvm"
     for k, v in DEFAULT.items():
         if k in d:
@@ -46,6 +51,7 @@ def qsvm_default(d):
 
 
 def model_line(ax, d, by, m, col="f1", **kw):
+    """Plot one model's mean +/- std over seeds of `col` against `by`"""
     label, color, mk, ls = MODEL_STYLE[m]
     g = d[d.model == m].groupby(by)[col].agg(["mean", "std"])
     if g.empty:
@@ -56,7 +62,7 @@ def model_line(ax, d, by, m, col="f1", **kw):
     return g
 
 
-# 1. RBF gamma: F1 and kernel concentration (the classical twin of qsvm_bandwidth) ----
+# 1. RBF gamma: F1 and kernel concentration (analogous to qsvm_bandwidth)
 def fig_gamma():
     d = load("params", ["rbf"])
     fixed, scale = d[d.gamma != "scale"].copy(), d[d.gamma == "scale"]
@@ -84,7 +90,7 @@ def fig_gamma():
     save(fig, "classical_gamma.png")
 
 
-# 2. Learning curves: train vs test F1 (over-fitting) --------------------------------
+# 2. Learning curves: train vs test F1 (over-fitting)
 def fig_learning_curves():
     d = load("train_size", ["linear", "rbf"])
     if "train_f1" not in d or d.train_f1.isna().all():
@@ -107,7 +113,7 @@ def fig_learning_curves():
     save(fig, "classical_learning_curves.png")
 
 
-# 3. Baseline: one number per model ------------------------------------------------
+# 3. Baseline: one number per model
 def fig_baseline():
     d = load("baseline")
     fig, a = plt.subplots(figsize=(7.4, 4.2))
@@ -129,7 +135,7 @@ def fig_baseline():
     save(fig, "compare_baseline.png")
 
 
-# 4. Feature count ----------------------------------------------------------------
+# 4. Feature count
 def fig_features():
     d = qsvm_default(load("features"))
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.8), sharey=True, gridspec_kw={"wspace": 0.08})
@@ -143,7 +149,7 @@ def fig_features():
     save(fig, "compare_features.png")
 
 
-# 5. Training size ----------------------------------------------------------------
+# 5. Training size
 def fig_train_size():
     d = load("train_size")
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.9), sharey=True, gridspec_kw={"wspace": 0.08})
@@ -165,7 +171,7 @@ def fig_train_size():
     save(fig, "compare_train_size.png")
 
 
-# 6. Decision boundaries: linear vs RBF vs QSVM (2 features) -------------------------
+# 6. Decision boundaries: linear vs RBF vs QSVM (2 features)
 def fig_boundaries():
     from sklearn.metrics import f1_score
     from sklearn.svm import SVC

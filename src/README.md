@@ -5,7 +5,7 @@ All reusable project code lives here, split into four parts so people can work i
 | Folder | Responsibility |
 |--------|----------------|
 | `data/` | Load, subsample, split, reduce features, scale |
-| `classical/` | Linear and RBF kernel matrices + SVM tuning |
+| `classical/` | Linear and RBF kernel matrices, MLP baseline |
 | `quantum/` | Quantum feature maps, quantum kernel matrices, cost counts, diagnostics |
 | `evaluation/` | Metrics, timers, sweep runner, writing results |
 
@@ -27,7 +27,7 @@ These contracts let each part be built and tested independently. Agree before ch
    Kernel builders must not compute anything else inside their timed section.
 
 3. **Model**
-   All three models are `sklearn.svm.SVC(kernel="precomputed", C=...)`, fit on `K_train` and predicted on `K_test`.
+   The three SVMs are `sklearn.svm.SVC(kernel="precomputed", C=...)`, fit on `K_train` and predicted on `K_test`. The MLP baseline has no kernel and is trained on the features directly (`src/classical/mlp.py`).
 
 4. **Evaluation → results**
    Each run writes exactly one CSV row with the columns in [EXPERIMENTS.md](../EXPERIMENTS.md) Section 7.

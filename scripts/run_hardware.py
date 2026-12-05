@@ -1,3 +1,6 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
+# For running on hardware, Claude gave guidance on how to ensure we do not go above the maximum usage credit.
 """Small QSVM run on real quantum hardware (AWS Braket), with hard spending caps.
 
 Settings: `hardware:` section of configs/default.yaml.
@@ -20,6 +23,9 @@ Money safety:
 Output: results/hardware/<run>/  entries.json (raw), kernels.npz, summary.csv
 The summary compares, on the SAME tiny dataset: exact simulation, simulated shot noise,
 and the device - so hardware noise can be separated from finite-shot noise.
+
+Summary: The real-device run on AWS Braket. It offers plan, local simulation, a one-circuit test or
+the full run, with spending caps. It then compares the device kernel to the exact and shot-noise kernels
 """
 
 import argparse
@@ -34,23 +40,25 @@ from sklearn.svm import SVC
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.data import get_data  # noqa: E402
-from src.evaluation.metrics import classification_metrics, kernel_diagnostics  # noqa: E402
-from src.quantum.hardware import (  # noqa: E402
+from src.data import get_data
+from src.evaluation.metrics import classification_metrics, kernel_diagnostics
+from src.quantum.hardware import (
     EntryStore, Ledger, check_budget, entry_list, estimate_cost, get_backend,
     kernel_circuit, measure_entries, zero_fraction)
-from src.quantum.kernels import add_shot_noise, build_feature_map, quantum_kernel  # noqa: E402
+from src.quantum.kernels import build_feature_map, quantum_kernel
 
 HW_DIR = ROOT / "results" / "hardware"
 
 
 def run_name(hw, backend_kind):
+    """Folder name for a run, built from its settings"""
     where = hw["device"] if backend_kind == "braket" else backend_kind
     return (f"{where}_{hw['dataset']}_f{hw['n_features']}_n{hw['n_train']}_t{hw['n_test']}"
             f"_s{hw['shots']}_{hw['feature_map']}{hw['reps']}{hw['entanglement'][0]}_bw{hw['bandwidth']}")
 
 
 def print_plan(hw, n_circuits, ledger):
+    """Print circuit count, cost per device and budget check; return the selected device's cost"""
     print(f"Plan: {hw['dataset']}, {hw['n_features']} qubits, n_train={hw['n_train']}, "
           f"n_test={hw['n_test']}, {hw['shots']} shots")
     print(f"  circuits = {hw['n_train']}*{hw['n_train'] - 1}/2 + {hw['n_test']}*{hw['n_train']} "
@@ -73,6 +81,7 @@ def print_plan(hw, n_circuits, ledger):
 
 
 def confirm(cost):
+    """Make the user type the dollar amount before spending real money"""
     answer = input(f"\nThis will spend about ${cost:.2f} of real AWS credit. "
                    f"Type the amount ({cost:.2f}) to continue: ").strip().lstrip("$")
     if answer != f"{cost:.2f}":
@@ -80,7 +89,7 @@ def confirm(cost):
 
 
 def smoke_test(hw, data, ledger):
-    """One circuit on the device: checks credentials, device name and parsing."""
+    """One circuit on the device: checks credentials, device name and parsing"""
     from qiskit import transpile
     cost = estimate_cost(1, hw["shots"], hw)
     check_budget(cost, ledger, hw)
@@ -100,7 +109,7 @@ def smoke_test(hw, data, ledger):
 
 
 def compare(hw, data, K_measured, label, out_dir):
-    """Evaluate exact / shot-noise / measured kernels with the same SVC and data."""
+    """Evaluate exact / shot-noise / measured kernels with the same SVC and data"""
     Xtr, Xte, ytr, yte = data
     qp = dict(feature_map=hw["feature_map"], reps=hw["reps"],
               entanglement=hw["entanglement"], bandwidth=hw["bandwidth"])
@@ -110,11 +119,8 @@ def compare(hw, data, K_measured, label, out_dir):
                                     quantum_kernel(Xte, Xtr, **qp, shots=hw["shots"], seed=hw["seed"])),
         label: K_measured,
     }
-    try:  # classical reference, if the classical kernels are implemented
-        from src.classical.kernels import rbf_kernel
-        kernels["rbf_classical"] = (rbf_kernel(Xtr), rbf_kernel(Xte, Xtr))
-    except NotImplementedError:
-        pass
+    from src.classical.kernels import rbf_kernel  # classical reference
+    kernels["rbf_classical"] = (rbf_kernel(Xtr), rbf_kernel(Xte, Xtr))
 
     Kex_tr, Kex_te = kernels["exact_sim"]
     pred_exact = SVC(kernel="precomputed", C=hw["C"]).fit(Kex_tr, ytr).predict(Kex_te)
@@ -141,12 +147,13 @@ def compare(hw, data, K_measured, label, out_dir):
 
 
 def plot_kernels(kernels, label, hw, out_dir):
-    """Scatter of every measured kernel entry against its exact simulated value."""
+    """Scatter of every measured kernel entry against its exact simulated value"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     def entries(name):
+        """All unique kernel entries (train upper triangle + test) as one flat array"""
         Ktr, Kte = kernels[name]
         return np.concatenate([np.asarray(Ktr)[np.triu_indices(len(Ktr), 1)], np.asarray(Kte).ravel()])
 
@@ -179,7 +186,7 @@ def plot_kernels(kernels, label, hw, out_dir):
 
 
 def list_devices():
-    """Free: list AWS Braket quantum devices, their status and qubit counts."""
+    """Free: list AWS Braket quantum devices, their status and qubit counts"""
     from braket.aws import AwsDevice
     print(f"{'name':18s} {'provider':12s} {'status':10s} {'qubits':>6s}  arn")
     for d in AwsDevice.get_devices(types=["QPU"]):
@@ -192,6 +199,7 @@ def list_devices():
 
 
 def main():
+    """Pick the mode (plan / local / smoke test / submit), run it and save the results"""
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group()

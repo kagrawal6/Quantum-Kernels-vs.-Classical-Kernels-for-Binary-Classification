@@ -1,3 +1,5 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
 """Sanity-check the data pipeline and print the PCA explained-variance table.
 
 Usage (from the repo root):
@@ -5,6 +7,13 @@ Usage (from the repo root):
     python scripts/check_data.py --config configs/default.yaml
 
 Writes the variance table to results/pca_explained_variance.csv.
+
+Summary: Tests the data split and checks shapes.
+- Values are in [0, pi]
+- Both classes are present
+- Same seed gives the same data
+- No training points leak into test set
+- Saves how much variance PCA keeps
 """
 
 import argparse
@@ -18,11 +27,12 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.data import get_data, load_dataset, pca_explained_variance  # noqa: E402
-from src.data.preprocess import split_test, subsample_train  # noqa: E402
+from src.data import get_data, load_dataset, pca_explained_variance
+from src.data.preprocess import split_test, subsample_train
 
 
 def check_run(dataset, n_features, n_train, seed, n_test, reduction):
+    """Check one split: shapes, values in [0, pi], both classes present, same seed gives same data"""
     Xtr, Xte, ytr, yte = get_data(dataset, n_features, n_train, seed,
                                   n_test=n_test, reduction=reduction)
     assert Xtr.shape == (n_train, n_features), Xtr.shape
@@ -30,7 +40,7 @@ def check_run(dataset, n_features, n_train, seed, n_test, reduction):
     assert Xtr.min() >= 0 and Xtr.max() <= np.pi + 1e-12
     assert Xte.min() >= 0 and Xte.max() <= np.pi + 1e-12
     assert set(np.unique(ytr)) == {0, 1} and set(np.unique(yte)) == {0, 1}
-    # Same seed -> identical arrays (reproducibility).
+    # Same seed -> identical arrays (reproducibility)
     Xtr2, Xte2, _, _ = get_data(dataset, n_features, n_train, seed,
                                 n_test=n_test, reduction=reduction)
     assert np.array_equal(Xtr, Xtr2) and np.array_equal(Xte, Xte2)
@@ -38,7 +48,7 @@ def check_run(dataset, n_features, n_train, seed, n_test, reduction):
 
 
 def check_no_overlap(dataset, n_train, n_test):
-    """Train rows must never appear in the test set, for any seed."""
+    """Train rows must never appear in the test set, for any seed"""
     X, y = load_dataset(dataset)
     X_pool, X_test, y_pool, _ = split_test(X, y, n_test)
     test_rows = {r.tobytes() for r in X_test}
@@ -46,11 +56,12 @@ def check_no_overlap(dataset, n_train, n_test):
         X_tr, _ = subsample_train(X_pool, y_pool, n_train, seed)
         n_dup = sum(r.tobytes() in test_rows for r in X_tr)
         # MNIST contains a few pixel-identical images; anything beyond a
-        # handful would mean the split is broken.
+        # handful would mean the split is broken
         assert n_dup <= 2, f"{dataset} seed {seed}: {n_dup} train rows in test"
 
 
 def main():
+    """Run the checks for every dataset and seed, then save the PCA variance table"""
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(ROOT / "configs" / "default.yaml"))
     cfg = yaml.safe_load(open(ap.parse_args().config))["data"]

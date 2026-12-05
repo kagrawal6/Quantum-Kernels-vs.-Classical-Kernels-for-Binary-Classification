@@ -1,3 +1,5 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
 """Figures for the QSVM simulator results (results/*.csv -> figures/qsvm_*.png).
 
 Usage:  python scripts/plot_qsvm_results.py
@@ -6,6 +8,9 @@ Every point = mean over 5 seeds; error bars / bands = std over seeds.
 
 Both datasets share each figure (color + marker + legend); hardware cost does
 not depend on the dataset.
+
+Summary: QSVM figures plotted (bandwidth, qubits, shots, training size, circuit design, kernel heatmaps,
+cloud cost, decision boundaries, timing)
 """
 
 import sys
@@ -13,16 +18,16 @@ from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 RES, FIG = ROOT / "results", ROOT / "figures"
 
 DATASETS = ["breast_cancer", "mnist_3v5"]
-# Dataset color kept consistent across all figures (validated pair, dataviz slots 1-2).
+# Dataset color kept consistent across all figures (validated pair, dataviz slots 1-2)
 COLOR = {"breast_cancer": "#2a78d6", "mnist_3v5": "#eb6834"}
 MARKER = {"breast_cancer": "o", "mnist_3v5": "s"}
 NAME = {"breast_cancer": "Breast Cancer", "mnist_3v5": "MNIST 3 vs 5"}
@@ -41,13 +46,14 @@ plt.rcParams.update({
 
 
 def load(name, ds=None):
+    """QSVM rows of one results CSV, optionally for one dataset"""
     d = pd.read_csv(RES / f"{name}.csv")
     d = d[d.model == "qsvm"]
     return d if ds is None else d[d.dataset == ds]
 
 
 def plot_mean_std(ax, d, by, ds, col="f1", label=None):
-    """One line: mean +/- std over seeds of `col` against `by`."""
+    """One line: mean +/- std over seeds of `col` against `by`"""
     g = d.groupby(by)[col].agg(["mean", "std"])
     ax.errorbar(g.index, g["mean"], yerr=g["std"], color=COLOR[ds], marker=MARKER[ds],
                 capsize=3, elinewidth=1, markeredgecolor=SURFACE, markeredgewidth=1.5,
@@ -56,7 +62,7 @@ def plot_mean_std(ax, d, by, ds, col="f1", label=None):
 
 
 def one_factor(d, p):
-    """Rows of the params sweep where only `p` differs from the defaults."""
+    """Rows of the params sweep where only `p` differs from the defaults"""
     m = np.ones(len(d), bool)
     for k, v in DEFAULT.items():
         if k != p:
@@ -65,17 +71,19 @@ def one_factor(d, p):
 
 
 def title(fig, text):
+    """Left-aligned bold figure title"""
     fig.suptitle(text, x=0.01, ha="left", fontsize=12, fontweight="bold", y=1.03)
 
 
 def save(fig, name):
+    """Save the figure to figures/ and close it"""
     FIG.mkdir(exist_ok=True)
     fig.savefig(FIG / name, dpi=200, bbox_inches="tight")
     plt.close(fig)
     print(f"  figures/{name}")
 
 
-# 1. Bandwidth: F1 and kernel concentration -------------------------------------
+# 1. Bandwidth: F1 and kernel concentration
 def fig_bandwidth():
     d = one_factor(load("params"), "bandwidth")
     fig, (a, b) = plt.subplots(1, 2, figsize=(10.5, 3.8), gridspec_kw={"wspace": 0.3})
@@ -102,7 +110,7 @@ def fig_bandwidth():
     save(fig, "qsvm_bandwidth.png")
 
 
-# 2. Qubits (= feature count) --------------------------------------------------
+# 2. Qubits (= feature count)
 def fig_qubits():
     d = load("features")
     fig, a = plt.subplots(figsize=(6.2, 3.8))
@@ -114,7 +122,7 @@ def fig_qubits():
     save(fig, "qsvm_qubits.png")
 
 
-# 3. Shots -----------------------------------------------------------------------
+# 3. Shots 
 def fig_shots():
     d = load("shots")
     fig, a = plt.subplots(figsize=(6.2, 3.8))
@@ -133,7 +141,7 @@ def fig_shots():
     save(fig, "qsvm_shots.png")
 
 
-# 4. Training size ----------------------------------------------------------------
+# 4. Training size
 def fig_train_size():
     d = load("train_size")
     fig, a = plt.subplots(figsize=(6.2, 3.8))
@@ -146,7 +154,7 @@ def fig_train_size():
     save(fig, "qsvm_train_size.png")
 
 
-# 5. Circuit design: feature map, reps, entanglement ------------------------------
+# 5. Circuit design: feature map, reps, entanglement 
 def fig_design():
     d = load("params")
     configs = [("Z map (no entanglement)", {"feature_map": "z"}),
@@ -178,12 +186,12 @@ def fig_design():
     save(fig, "qsvm_circuit_design.png")
 
 
-# 6. Kernel heatmaps (one row per dataset) ------------------------------------------
+# 6. Kernel heatmaps (one row per dataset)
 def fig_heatmaps():
     """Each panel gets its OWN color range (2nd-98th percentile of its off-diagonal
     values), so class structure is visible at every bandwidth. On one shared 0-1
     scale the best setting (0.05) looks like a flat dark square, which misleads.
-    Absolute values are stated in each title instead."""
+    Absolute values are stated in each title instead"""
     from src.data import get_data
     from src.quantum.kernels import quantum_kernel
     f1_by_bw = (one_factor(load("params"), "bandwidth")
@@ -225,7 +233,7 @@ def fig_heatmaps():
     save(fig, "qsvm_kernel_heatmaps.png")
 
 
-# 7. Real-hardware price of one run ----------------------------------------------
+# 7. Real-hardware price of one run 
 def fig_cost():
     import yaml
     hw = yaml.safe_load(open(ROOT / "configs" / "default.yaml"))["hardware"]
@@ -236,6 +244,7 @@ def fig_cost():
     ]
 
     def cost(n_circuits, shots, dev):
+        """Dollar cost of a run: per-circuit fee + per-shot price"""
         pr = hw["prices"][dev]
         return n_circuits * (pr["task_fee"] + shots * pr["per_shot"])
 
@@ -295,9 +304,9 @@ def fig_cost():
     save(fig, "qsvm_hardware_cost.png")
 
 
-# 8. Decision boundaries in 2D (2 qubits) -----------------------------------------
+# 8. Decision boundaries in 2D (2 qubits) 
 def fig_boundaries():
-    """2 PCA features -> 2 qubits, so the input space is a plane we can draw."""
+    """2 PCA features -> 2 qubits, so the input space is a plane we can draw"""
     from sklearn.metrics import f1_score
     from sklearn.svm import SVC
     from src.data import get_data
@@ -316,7 +325,7 @@ def fig_boundaries():
     for row, ds in zip(axes, DATASETS):
         Xtr, Xte, ytr, yte = get_data(ds, 2, 100, 0)
         for a, (label, bw) in zip(row, models):
-            kern = lambda A, B=None, bw=bw: quantum_kernel(A, B, bandwidth=bw)  # noqa: E731
+            kern = lambda A, B=None, bw=bw: quantum_kernel(A, B, bandwidth=bw)
             Ktr = kern(Xtr)
             C = tune_C(Ktr, ytr, [0.01, 0.1, 1, 10, 100], 5, 0)
             clf = SVC(kernel="precomputed", C=C).fit(Ktr, ytr)
@@ -345,7 +354,7 @@ def fig_boundaries():
     save(fig, "qsvm_decision_boundaries.png")
 
 
-# 9. Timing: kernel computation, SVM training, inference --------------------------
+# 9. Timing: kernel computation, SVM training, inference
 MODEL_STYLE = {  # (label, color, marker, linestyle); models are the entities here
     "linear": ("Linear SVM", "#2a78d6", "s", "--"),    # blue / orange / aqua: validated
     "rbf": ("RBF SVM", "#eb6834", "^", "-."),           # for colorblind separation
@@ -358,7 +367,7 @@ MODEL_STYLE = {  # (label, color, marker, linestyle); models are the entities he
 
 def fig_timing():
     """Every model found in the CSVs is drawn; linear/RBF appear once their runs exist.
-    Averaged over both datasets (timing barely depends on the data)."""
+    Averaged over both datasets (timing barely depends on the data)"""
     ts = pd.read_csv(RES / "train_size.csv")
     ft = pd.read_csv(RES / "features.csv")
     for d in (ts, ft):
@@ -370,7 +379,7 @@ def fig_timing():
               (ts, "n_train", "fit_time", "Training (fit) vs training size", "training points"),
               (ts, "n_train", "predict_time", "Inference (predict) vs training size", "training points")]
     fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.6), gridspec_kw={"hspace": 0.45, "wspace": 0.28})
-    # The neural net has no kernel; this figure is about where kernel methods spend time.
+    # The neural net has no kernel; this figure is about where kernel methods spend time
     present = [m for m in MODEL_STYLE if m in set(ts.model) and m != "mlp"]
     for a, (d, by, col, ttl, xl) in zip(axes.ravel(), panels):
         for m in present:

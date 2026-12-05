@@ -36,15 +36,3 @@ Budget guards: refuses if the run × 1.2 > `max_run_usd` ($50) or total spend wo
 **Only one person should submit** (the ledger is local and git-ignored), and set an **AWS Budgets alert** in the console as a second safety net. Prices in the config came from third-party listings (Nov 2026) — check https://aws.amazon.com/braket/pricing first.
 
 Output `results/hardware/<run>/summary.csv` compares exact simulation, simulated shot noise, and the device on the same data. The test set is only 6 points, so compare the kernels (`kernel_mae_vs_exact`, off-diagonal std) more than accuracy.
-
-## TODO
-- [x] Set up Qiskit + Qiskit Machine Learning + Aer (installed: qiskit 2.6.1, qiskit-machine-learning 0.9.1, qiskit-aer 0.18.2)
-- [x] Z and ZZ feature maps with reps / entanglement / bandwidth
-- [x] Exact (statevector) kernel builder
-- [x] Shot-based kernel builder
-- [x] Cost counts (circuits, shots, depth, two-qubit gates)
-- [x] Kernel diagnostics
-- [x] First QSVM result at the defaults (both datasets)
-- [x] Bandwidth study (why 0.05; why 0.25 on hardware)
-- [x] Measure how long one run takes: exact simulation is not the bottleneck (4 qubits, `n_train` = 400: K_train 0.31 s, K_test 0.18 s). On hardware the same run is 119,800 circuits, so the budget is set by circuits, not simulator time.
-- [ ] Optional: noisy simulator; optional: IBM hardware

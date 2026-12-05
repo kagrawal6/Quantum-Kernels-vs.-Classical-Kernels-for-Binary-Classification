@@ -1,3 +1,5 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
 """Choose the QSVM bandwidth default on a validation split (test set untouched).
 
 Same protocol as compare_reduction.py: 100 training points, 200 validation
@@ -6,6 +8,9 @@ points from the non-test pool, 4 PCA features, ZZ reps=2 linear, C tuned by
 (validation F1 0.925 Breast Cancer, 0.873 MNIST; 1.0 gave 0.529 / 0.505).
 Needs src/quantum/kernels.py to be implemented.
 Usage: python scripts/pick_bandwidth.py
+
+Summary: Picks the QSVM bandwidth and showed that lambda = 0.05 
+was the best on both datasets (highest average validation F1)
 """
 import sys
 from pathlib import Path
@@ -21,7 +26,7 @@ from src.data.loaders import load_dataset
 from src.data.preprocess import split_test, make_reducer
 from src.quantum.kernels import quantum_kernel
 from src.evaluation.runner import tune_C
-# validation split from the non-test pool; test set untouched
+# validation split from the non-test pool; test set not touched
 for ds in ["breast_cancer", "mnist_3v5"]:
     X, y = load_dataset(ds); X = X.astype(float)
     Xp, _, yp, _ = split_test(X, y, 100)

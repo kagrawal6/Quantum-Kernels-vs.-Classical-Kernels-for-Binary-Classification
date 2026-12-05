@@ -1,7 +1,11 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
 """Mean +/- std over seeds for every setting in a results CSV.
 
 Usage:  python scripts/summarize.py results/baseline.csv
 Writes results/summary_<name>.csv and prints the main columns.
+
+Summary: It turns a results CSVB into mean +- std over seeds for each setting
 """
 
 import sys
@@ -21,6 +25,7 @@ SETTING = ["sweep", "dataset", "model", "n_features", "n_train", "gamma",
 
 
 def summarize(path):
+    """Mean and std over seeds of every metric, one row per setting"""
     df = pd.read_csv(path)
     keys = [c for c in SETTING if c in df]
     metrics = [m for m in METRICS if m in df and df[m].notna().any()]
@@ -31,6 +36,7 @@ def summarize(path):
 
 
 def main():
+    """Summarize the given CSV, save summary_<name>.csv and print the main columns"""
     path = Path(sys.argv[1])
     s = summarize(path)
     out = path.with_name(f"summary_{path.stem}.csv")

@@ -1,9 +1,13 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
 """Choose the dimensionality reduction: PCA (pool / train) vs SelectKBest.
 
 Classical SVMs only, scored on a validation split drawn from the non-test
 pool, so the fixed test set is never used to make this choice.
 Result (Nov 24): PCA fit on the pool matched or beat the others on both
 datasets, so all experiments use it. Usage: python scripts/compare_reduction.py
+
+Summary: PCA vs feature selection (SelectKBest). Result: PCA is betweer, thus every experiment uses it
 """
 import sys
 from pathlib import Path
@@ -18,7 +22,7 @@ from sklearn.metrics import f1_score
 from src.data.loaders import load_dataset
 from src.data.preprocess import split_test, make_reducer
 
-# Validation-only comparison: the fixed test set is never touched.
+# Validation-only comparison: the fixed test set not touched
 for ds in ["breast_cancer", "mnist_3v5"]:
     X, y = load_dataset(ds); X = X.astype(np.float64)
     Xp, _, yp, _ = split_test(X, y, 100)

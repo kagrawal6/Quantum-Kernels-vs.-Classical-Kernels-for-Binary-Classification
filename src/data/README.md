@@ -33,13 +33,3 @@ PCA cumulative explained variance (non-test pool):
 |---|---|---|---|---|
 | breast_cancer | 0.633 | 0.793 | 0.890 | 0.927 |
 | mnist_3v5 | 0.206 | 0.333 | 0.416 | 0.475 |
-
-## TODO
-- [x] Breast Cancer loader (positive class = malignant)
-- [x] MNIST 3 vs 5 loader
-- [x] Stratified fixed test set + training subsample by seed
-- [x] PCA and SelectKBest reduction
-- [x] Train-only scaling to `[0, π]`
-- [x] PCA explained-variance table for `n_features` ∈ {2, 4, 6, 8}
-- [x] `reduction_fit` default: PCA on the pool, SelectKBest on train (see `scripts/compare_reduction.py`)
-- [ ] Optional: cache outputs to `data/processed/` (preprocessing takes <1 s per run, so probably unnecessary)

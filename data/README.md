@@ -1,11 +1,6 @@
 # data/
 
-Datasets and the rules for preparing them. Data files are git-ignored; only these READMEs are committed.
-
-| Folder | Contents |
-|--------|----------|
-| `raw/` | Original downloads, untouched |
-| `processed/` | Optional cached arrays after subsampling / reduction / scaling |
+Datasets and the rules for preparing them. Data files are git-ignored and downloaded automatically on first use.
 
 ## Datasets
 

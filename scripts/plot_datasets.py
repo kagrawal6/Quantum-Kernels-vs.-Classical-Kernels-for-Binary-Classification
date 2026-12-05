@@ -1,8 +1,12 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
 """What the two datasets actually look like (for the Dataset Preparation slide).
 
     python scripts/plot_datasets.py
     -> figures/dataset_breast_cancer.png   a few real rows of the 30 measurements
     -> figures/dataset_mnist.png           real 3s and 5s from MNIST
+
+Summary: Shows what the raw data looks like. It shows few Breast Cancer rows and some MNIST 3s and 5s
 """
 
 import sys
@@ -10,12 +14,12 @@ from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from src.data.loaders import load_dataset  # noqa: E402
+from src.data.loaders import load_dataset
 
 FIG = ROOT / "figures"
 INK, INK2, RULE, SURFACE, HEAD = "#1B3C42", "#5B6E72", "#C9D3D2", "#F8F8F7", "#ECEFEE"
@@ -23,6 +27,7 @@ COLS = ["mean radius", "mean texture", "mean area"]
 
 
 def breast_cancer():
+    """Table of a few real Breast Cancer rows -> figures/dataset_breast_cancer.png"""
     from sklearn.datasets import load_breast_cancer
     X, y = load_dataset("breast_cancer")
     names = list(load_breast_cancer().feature_names)
@@ -57,6 +62,7 @@ def breast_cancer():
 
 
 def mnist():
+    """A few real 3s and 5s -> figures/dataset_mnist.png"""
     X, y = load_dataset("mnist_3v5")
     rng = np.random.default_rng(0)
     n = 3

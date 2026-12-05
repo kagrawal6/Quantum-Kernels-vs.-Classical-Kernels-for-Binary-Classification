@@ -1,3 +1,5 @@
+# AI Acknowledgement: We used Claude and ChatGPT to debug and set up the scripts needed to run the list of experiments that we proposed. They helped
+# us format the scripts, such that appropriate actions are taken. They also explained what libraries can be used to do certain operations and to generate figures.
 """Mini study: why the QSVM bandwidth default is 0.05 (and hardware uses 0.25).
 
 Same validation protocol as pick_bandwidth.py: train/validation points come
@@ -16,6 +18,10 @@ Parts (results/bandwidth_study/<part>.csv, figure figures/bandwidth_study.png):
             setting (2 features, reps=1, n_train=8, C=1, 200 shots).
 
 Usage: python scripts/bandwidth_study.py [--parts grid settings shots] [--seeds 5]
+
+Summary: Shows why 0.05 workds (kernel becomes like RBF-like), whether 0.05
+still holds at other qubit and reps settings. It also show why the hardware run used 0.25 (with
+only 8 training points and a fixed C = 1 (C: control how strictly it fits the training data), 0.05 predicts one class for almost everything)
 """
 import argparse
 import sys
@@ -49,7 +55,7 @@ _pool = {}
 
 
 def split(ds, n_features, n_train, n_val, seed):
-    """Train / validation arrays in [0, pi] drawn from the non-test pool."""
+    """Train / validation arrays in [0, pi] drawn from the non-test pool"""
     if (ds, n_features) not in _pool:
         X, y = load_dataset(ds)
         Xp, _, yp, _ = split_test(X.astype(float), y, 100)
@@ -63,7 +69,7 @@ def split(ds, n_features, n_train, n_val, seed):
 
 
 def cv_search(Ktr, ytr, seed):
-    """Best (CV F1, C) on the training kernel; same CV as runner.tune_C."""
+    """Best (CV F1, C) on the training kernel; same CV as runner.tune_C"""
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
     s = GridSearchCV(SVC(kernel="precomputed"), {"C": C_GRID}, cv=cv,
                      scoring=make_scorer(f1_score, zero_division=0)).fit(Ktr, ytr)
@@ -71,7 +77,7 @@ def cv_search(Ktr, ytr, seed):
 
 
 def evaluate(Ktr, ytr, Kva, yva, seed, C=None):
-    """Fit on Ktr (C tuned unless given), score on validation, plus diagnostics."""
+    """Fit on Ktr (C tuned unless given), score on validation, plus diagnostics"""
     cv_f1, C = cv_search(Ktr, ytr, seed) if C is None else (np.nan, C)
     svm = SVC(kernel="precomputed", C=C).fit(Ktr, ytr)
     pred = svm.predict(Kva)
@@ -82,14 +88,14 @@ def evaluate(Ktr, ytr, Kva, yva, seed, C=None):
 
 
 def cka(K1, K2):
-    """Centered kernel alignment: 1 = same kernel up to scale and shift."""
+    """Centered kernel alignment: 1 = same kernel up to scale and shift"""
     H = np.eye(len(K1)) - 1.0 / len(K1)
     A, B = H @ K1 @ H, H @ K2 @ H
     return float((A * B).sum() / np.sqrt((A * A).sum() * (B * B).sum()))
 
 
 def rbf_reference(Ztr, ytr, Zva, yva, seed):
-    """RBF val F1 with gamma='scale' and with gamma picked by CV on train."""
+    """RBF val F1 with gamma='scale' and with gamma picked by CV on train"""
     g_scale = 1.0 / (Ztr.shape[1] * Ztr.var())
     scale = evaluate(rbf_kernel(Ztr, gamma=g_scale), ytr, rbf_kernel(Zva, Ztr, gamma=g_scale), yva, seed)
     best = max(RBF_GAMMAS, key=lambda g: cv_search(rbf_kernel(Ztr, gamma=g), ytr, seed)[0])
@@ -98,6 +104,8 @@ def rbf_reference(Ztr, ytr, Zva, yva, seed):
 
 
 def part_grid(seeds):
+    """Checks how well the quantum kernel and how it looks like
+    an RBF kernel for many bandwidth """
     rows, gammas = [], np.logspace(-4, 1, 51)
     for ds in DATASETS:
         for s in seeds:
@@ -113,7 +121,7 @@ def part_grid(seeds):
                                  majority_f1=2 * ytr.mean() / (1 + ytr.mean())))
 
     # Exact check: the Z map with reps=1 is a product of cos^2 terms, which
-    # is ~exp(-bw^2 * ||x - x'||^2), i.e. an RBF kernel with gamma = bw^2.
+    # is ~exp(-bw^2 * ||x - x'||^2)
     Ztr = split("breast_cancer", 4, 100, 200, 0)[0]
     bw = 0.05
     Kz = quantum_kernel(Ztr, feature_map="z", reps=1, bandwidth=bw)
@@ -124,6 +132,8 @@ def part_grid(seeds):
 
 
 def part_settings(seeds):
+    """ Check if the bandwidth that was chosen stays a good choice
+    when the circuit changes"""
     rows = []
     settings = [dict(n_features=q, reps=2) for q in (2, 4, 6, 8)] + \
                [dict(n_features=4, reps=r) for r in (1, 3)]
@@ -142,6 +152,7 @@ def part_settings(seeds):
 
 
 def part_shots(seeds):
+    """Check how bandwidth and shot noise interact"""
     rows = []
     for ds in DATASETS:
         for s in seeds:
@@ -152,8 +163,8 @@ def part_shots(seeds):
                     Ktr, Kva = quantum_kernel(Ztr, **kw), quantum_kernel(Zva, Ztr, **kw)
                     rows.append(dict(setting="default", dataset=ds, seed=s, bandwidth=bw,
                                      shots=shots or "exact", **evaluate(Ktr, ytr, Kva, yva, s)))
-    # configs/default.yaml hardware run: tiny n_train, fixed C=1, 200 shots.
-    # More seeds since 8 training points make single runs very noisy.
+    # configs/default.yaml hardware run: tiny n_train, fixed C=1, 200 shots
+    # More seeds since 8 training points make single runs very noisy
     for s in range(30):
         Ztr, Zva, ytr, yva = split("breast_cancer", 2, 8, 200, s)
         for bw in BW:
@@ -166,6 +177,7 @@ def part_shots(seeds):
 
 
 def report(part, df):
+    """ Print summary table"""
     pd.set_option("display.width", 200, "display.max_columns", 30, "display.precision", 3)
     if part == "grid":
         cols = ["val_f1", "offdiag_mean", "offdiag_std", "pos_rate", "sv_frac", "C", "rbf_cka", "rbf_cka_gamma"]
@@ -174,7 +186,7 @@ def report(part, df):
     elif part == "settings":
         g = df.groupby(["dataset", "n_features", "reps"])
         mean_f1 = df.groupby(["dataset", "n_features", "reps", "bandwidth"]).val_f1.mean()
-        # Bandwidth a team member could pick without validation data: best CV F1 on train.
+        # Bandwidth a team member could pick without validation data: best CV F1 on train
         cv_pick = df.loc[df.groupby(["dataset", "n_features", "reps", "seed"]).cv_f1.idxmax()]
         print(pd.DataFrame({
             "best_bw_val": mean_f1.groupby(level=[0, 1, 2]).idxmax().map(lambda t: t[-1]),
@@ -192,6 +204,7 @@ def report(part, df):
 
 
 def plot():
+    """Draw the grid and shots results into figures/bandwidth_study.png"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
